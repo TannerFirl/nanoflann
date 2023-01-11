@@ -148,24 +148,6 @@ BearingsDataset generateRandomSamples(const size_t N)
     return d;
 }
 
-// based on mrpt::math::angDistance(), but without the preliminary wrapToPi()
-// step for efficiency:
-template <class T>
-inline T my_angDistance(T from, T to)
-{
-    ASSERTDEB_(from >= -M_PI && from <= M_PI);
-    ASSERTDEB_(to >= -M_PI && to <= M_PI);
-
-    // wrapToPiInPlace(from);
-    // wrapToPiInPlace(to);
-    T d = to - from;
-    if (d > M_PI)
-        d -= 2. * M_PI;
-    else if (d < -M_PI)
-        d += 2. * M_PI;
-    return d;
-}
-
 //
 // ********************************* IMPORTANT ********************************
 //
@@ -187,7 +169,8 @@ struct ThetaPhiMetric_Adaptor
     DistanceType evalMetric(const T* a, const IndexType b_idx, size_t /*size = 2*/) const
     {
         DistanceType result =
-            mrpt::square(my_angDistance(a[0], data_source.kdtree_get_pt(b_idx, 0))) +
+            mrpt::square(nanoflann::so2_diff(
+                a[0], data_source.kdtree_get_pt(b_idx, 0))) +
             mrpt::square(a[1] - data_source.kdtree_get_pt(b_idx, 1));
 
         return result;
@@ -198,7 +181,7 @@ struct ThetaPhiMetric_Adaptor
     {
         if (dimIdx == 0)
         {  // theta:
-            return mrpt::square(my_angDistance(a, b));
+            return mrpt::square(nanoflann::so2_diff(a, b));
         }
         else
         {
@@ -312,9 +295,6 @@ void kdtree_demo(const size_t N)
 
 int main()
 {
-    std::cout << my_angDistance(mrpt::DEG2RAD(179.0), mrpt::DEG2RAD(-179.0)) << std::endl;
-    std::cout << my_angDistance(mrpt::DEG2RAD(-179.0), mrpt::DEG2RAD(179.0)) << std::endl;
-
     kdtree_demo(NUM_SAMPLES);
     return 0;
 }
