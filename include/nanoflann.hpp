@@ -1513,8 +1513,15 @@ class KDTreeBaseClass
                 ElementType v2 = dataset_get(obj, vAcc_[ind + k + 2], dim);
                 ElementType v3 = dataset_get(obj, vAcc_[ind + k + 3], dim);
 
-                local_min = std::min({local_min, v0, v1, v2, v3});
-                local_max = std::max({local_max, v0, v1, v2, v3});
+                // Pairwise reduction instead of std::min/std::max on an
+                // initializer_list: the initializer_list overloads materialize
+                // a temporary array and reduce it via a generic iterator-based
+                // std::min_element/std::max_element, which is considerably
+                // more expensive than a short chain of two-argument
+                // std::min/std::max calls that the compiler can turn into a
+                // few branchless cmov/vminsd-vmaxsd instructions.
+                local_min = std::min(local_min, std::min(std::min(v0, v1), std::min(v2, v3)));
+                local_max = std::max(local_max, std::max(std::max(v0, v1), std::max(v2, v3)));
             }
 
             // Handle remainder
